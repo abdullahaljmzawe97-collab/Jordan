@@ -1,0 +1,724 @@
+خلص انسى رفع الملفات، خذ الكود جاهز مباشرة:
+ * اضغط على زر النسخ (Copy) بأعلى المربع الأسود تحت.
+ * ارجع على tiiny.host، اضغط على كلمة Paste HTML اللي تحت Documents، الصق الكود، واضغط Launch — وبثانية بطلعلك رابط اللعبة تبعثه لصاحبك!
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>تحدي العصور الحجرية أونلاين ⚡ | 1 ضد 1</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.94) translateY(8px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    @keyframes floatScore {
+      0% { transform: translateY(0) scale(0.9); opacity: 1; }
+      100% { transform: translateY(-34px) scale(1.15); opacity: 0; }
+    }
+    .animate-pop { animation: popIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
+    .animate-float { animation: floatScore 0.7s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center p-3 sm:p-5 overflow-x-hidden">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden bg-emerald-500 text-slate-950 font-bold px-4 py-2 rounded-full shadow-lg text-sm">
+    تم النسخ!
+  </div>
+
+  <div class="w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden relative">
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800/80">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 text-lg">⚔️</span>
+        <div>
+          <h1 class="text-sm font-extrabold text-white leading-tight">تحدي العصور الحجرية أونلاين</h1>
+          <p class="text-[11px] text-slate-400">تاريخ الأردن • الدرس الأول</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="modeBadge" class="px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-[10px] font-bold text-indigo-300">وضع التجربة</span>
+        <button id="soundToggle" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition" aria-label="تبديل الصوت">
+          <span id="soundIcon">🔊</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: LOBBY / HOME -->
+    <section id="homeScreen" class="p-5 sm:p-6 space-y-4 animate-pop">
+      <div class="text-center space-y-1.5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
+          <span>🔥</span> تحدي مباشر 1 ضد 1
+        </span>
+        <h2 class="text-2xl font-black text-white leading-snug">
+          ادخل غرفة وتحدى صاحبك<br /><span class="text-amber-400">بـ 60 ثانية!</span>
+        </h2>
+      </div>
+
+      <!-- Player Name -->
+      <div class="space-y-1.5">
+        <label for="playerNameInput" class="block text-xs font-bold text-slate-300">اسمك في التحدي:</label>
+        <input id="playerNameInput" type="text" maxlength="18" placeholder="مثلاً: زيد / سارة" class="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-500 text-sm font-bold focus:outline-none focus:border-amber-400" />
+      </div>
+
+      <div id="homeError" class="hidden text-xs font-bold text-rose-300 bg-rose-950/50 border border-rose-800/60 rounded-xl px-3 py-2 text-center"></div>
+
+      <!-- Action Buttons -->
+      <div class="space-y-2.5">
+        <button id="createRoomBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] text-slate-950 font-black text-base shadow-lg shadow-amber-500/20 transition">
+          إنشاء غرفة تحدي (أونلاين) ⚔️
+        </button>
+
+        <div class="flex gap-2">
+          <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="4" placeholder="كود الغرفة (4 أرقام)" class="flex-1 px-3.5 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-center font-black tracking-widest placeholder-slate-500 text-sm focus:outline-none focus:border-sky-400" />
+          <button id="joinRoomBtn" type="button" class="px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm transition active:scale-[0.98]">
+            دخول 🚀
+          </button>
+        </div>
+
+        <button id="soloBtn" type="button" class="w-full py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs transition">
+          أو العب فردي لحالك (سباق 60 ثانية) ⏱️
+        </button>
+      </div>
+
+      <p id="setupNote" class="text-[11px] text-slate-400 text-center leading-relaxed bg-slate-800/40 rounded-xl p-2.5 border border-slate-800">
+        💡 حالياً شغال بوضع التجربة (ضد خصم افتراضي ذكي). بمجرد ما تضيف مفاتيح <strong>Firebase</strong> المجانية وترفعه عالنت، بصير 100% لايف بين تلفونين!
+      </p>
+    </section>
+
+    <!-- SCREEN 2: WAITING ROOM -->
+    <section id="waitingScreen" class="hidden p-5 sm:p-6 text-center space-y-5 animate-pop">
+      <div class="space-y-2.5">
+        <p class="text-xs font-bold text-slate-400">طاولة التحدي جاهزة — ابعث الرابط لصاحبك (زي جواكر):</p>
+        <div class="flex items-center justify-center gap-2">
+          <span id="roomCodeDisplay" class="text-3xl font-black tracking-[0.25em] text-amber-400 bg-slate-800 px-4 py-2 rounded-2xl border border-amber-500/40">0000</span>
+          <button id="copyCodeBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition active:scale-[0.98]">
+            نسخ رابط الدعوة 🔗
+          </button>
+        </div>
+        <p id="inviteLinkPreview" class="text-[11px] text-slate-400 truncate bg-slate-800/60 px-3 py-1.5 rounded-lg border border-slate-800" dir="ltr"></p>
+      </div>
+
+      <!-- Players VS Box -->
+      <div class="grid grid-cols-3 items-center gap-2 bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4">
+        <div class="space-y-1">
+          <div class="text-2xl">🧑‍🎓</div>
+          <div id="waitHostName" class="text-xs font-black text-white truncate">أنت</div>
+          <span class="inline-block text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">جاهز</span>
+        </div>
+        <div class="text-xl font-black text-amber-400">VS</div>
+        <div class="space-y-1">
+          <div id="waitGuestEmoji" class="text-2xl animate-pulse">⏳</div>
+          <div id="waitGuestName" class="text-xs font-black text-slate-400 truncate">بانتظار الخصم...</div>
+          <span id="waitGuestStatus" class="inline-block text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold">...</span>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <button id="startMatchBtn" type="button" disabled class="w-full py-3.5 rounded-2xl bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 hover:bg-emerald-400 text-slate-950 font-black text-base transition">
+          ابدأ المباراة 🔥
+        </button>
+        <button id="leaveRoomBtn" type="button" class="w-full py-2 text-xs font-bold text-slate-400 hover:text-rose-300 transition">
+          إلغاء والعودة
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: GAMEPLAY -->
+    <section id="gameScreen" class="hidden p-4 sm:p-5 space-y-3.5">
+      <!-- Live VS Scoreboard -->
+      <div id="vsHud" class="grid grid-cols-2 gap-2">
+        <div class="bg-slate-800/90 border border-emerald-500/40 rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span id="myHudName" class="font-extrabold text-white truncate">أنت</span>
+            <span id="myHudScore" class="font-black text-emerald-400">0</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-700 rounded-full mt-1.5 overflow-hidden">
+            <div id="myScoreBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 5%"></div>
+          </div>
+        </div>
+
+        <div id="oppHudBox" class="bg-slate-800/90 border border-rose-500/40 rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span id="oppHudName" class="font-extrabold text-white truncate">الخصم</span>
+            <span id="oppHudScore" class="font-black text-rose-400">0</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-700 rounded-full mt-1.5 overflow-hidden">
+            <div id="oppScoreBar" class="h-full bg-rose-400 transition-all duration-300" style="width: 5%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timer & Streak Row -->
+      <div class="flex items-center justify-between gap-2">
+        <div id="comboBadge" class="px-3 py-1 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-300">
+          سلسلة: <span id="streakDisplay">0</span> 🔥
+        </div>
+        <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="timerBar" class="h-full bg-gradient-to-l from-emerald-400 to-amber-400 transition-all duration-300" style="width: 100%"></div>
+        </div>
+        <div class="flex items-center gap-1 bg-slate-800 px-3 py-1 rounded-xl border border-slate-700">
+          <span class="text-xs">⏱️</span>
+          <span id="timerDisplay" class="text-sm font-black text-white tabular-nums">60</span>
+        </div>
+      </div>
+
+      <!-- Card Area -->
+      <div class="relative">
+        <div id="questionCard" class="bg-slate-800/90 border-2 border-slate-700 rounded-2xl p-4 sm:p-5 text-center min-h-[125px] flex flex-col items-center justify-center gap-2 shadow-inner">
+          <span id="cardCategory" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-700/80 text-sky-300">موقع أثري</span>
+          <h3 id="cardPrompt" class="text-base sm:text-lg font-black text-white leading-snug">...</h3>
+        </div>
+        <div id="floatLayer" class="pointer-events-none absolute inset-0 flex items-center justify-center"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div id="feedbackBanner" class="min-h-[34px] flex items-center justify-center text-center px-3 py-1 rounded-xl text-xs font-bold bg-slate-800/40 text-slate-400">
+        اختر العصر الصحيح بأسرع ما يمكن!
+      </div>
+
+      <!-- 5 Era Buttons -->
+      <div class="grid grid-cols-1 gap-2">
+        <button type="button" data-era="old" class="era-btn w-full py-2.5 px-3.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-700/60 text-right flex items-center justify-between transition active:scale-[0.98]">
+          <span class="font-extrabold text-sm text-rose-100">1. العصر الحجري القديم</span>
+          <span class="text-[11px] font-bold text-rose-300/90">2.5 مليون – 20 ألف ق.م</span>
+        </button>
+        <button type="button" data-era="mid" class="era-btn w-full py-2.5 px-3.5 rounded-xl bg-orange-950/70 hover:bg-orange-900/80 border border-orange-700/60 text-right flex items-center justify-between transition active:scale-[0.98]">
+          <span class="font-extrabold text-sm text-orange-100">2. العصر الحجري الوسيط</span>
+          <span class="text-[11px] font-bold text-orange-300/90">20 ألف – 8500 ق.م</span>
+        </button>
+        <button type="button" data-era="new" class="era-btn w-full py-2.5 px-3.5 rounded-xl bg-amber-950/70 hover:bg-amber-900/80 border border-amber-700/60 text-right flex items-center justify-between transition active:scale-[0.98]">
+          <span class="font-extrabold text-sm text-amber-100">3. العصر الحجري الحديث</span>
+          <span class="text-[11px] font-bold text-amber-300/90">8500 – 4500 ق.م</span>
+        </button>
+        <button type="button" data-era="chalco" class="era-btn w-full py-2.5 px-3.5 rounded-xl bg-lime-950/70 hover:bg-lime-900/80 border border-lime-700/60 text-right flex items-center justify-between transition active:scale-[0.98]">
+          <span class="font-extrabold text-sm text-lime-100">4. العصر الحجري النحاسي</span>
+          <span class="text-[11px] font-bold text-lime-300/90">4500 – 2000 ق.م</span>
+        </button>
+        <button type="button" data-era="bronze" class="era-btn w-full py-2.5 px-3.5 rounded-xl bg-sky-950/70 hover:bg-sky-900/80 border border-sky-700/60 text-right flex items-center justify-between transition active:scale-[0.98]">
+          <span class="font-extrabold text-sm text-sky-100">5. العصر البرونزي</span>
+          <span class="text-[11px] font-bold text-sky-300/90">2000 – 1200 ق.م</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: RESULTS -->
+    <section id="resultScreen" class="hidden p-5 sm:p-6 space-y-4 animate-pop">
+      <div class="text-center space-y-1">
+        <div id="resultEmoji" class="text-4xl">🏆</div>
+        <h2 id="resultHeadline" class="text-2xl font-black text-white">انتهى التحدي!</h2>
+        <p id="resultSub" class="text-xs font-bold text-amber-400"></p>
+      </div>
+
+      <!-- VS Comparison -->
+      <div id="vsResultGrid" class="grid grid-cols-2 gap-2.5 text-center">
+        <div class="bg-slate-800/80 border border-emerald-500/40 rounded-2xl p-3">
+          <div id="resMyName" class="text-xs font-bold text-slate-300 truncate">أنت</div>
+          <div id="resMyScore" class="text-2xl font-black text-emerald-400 mt-0.5">0</div>
+          <div id="resMyAcc" class="text-[11px] text-slate-400">دقة 0%</div>
+        </div>
+        <div id="resOppCard" class="bg-slate-800/80 border border-rose-500/40 rounded-2xl p-3">
+          <div id="resOppName" class="text-xs font-bold text-slate-300 truncate">الخصم</div>
+          <div id="resOppScore" class="text-2xl font-black text-rose-400 mt-0.5">0</div>
+          <div class="text-[11px] text-slate-400">خصم التحدي</div>
+        </div>
+      </div>
+
+      <!-- Missed items review -->
+      <div id="mistakesBox" class="hidden bg-rose-950/30 border border-rose-800/50 rounded-2xl p-3.5 space-y-2 max-h-40 overflow-y-auto">
+        <div class="text-xs font-extrabold text-rose-300">📌 أخطاءك بالمباراة (لا تنساها):</div>
+        <ul id="mistakesList" class="space-y-1.5 text-xs text-slate-200"></ul>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="shareBtn" type="button" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition active:scale-[0.98]">
+          نسخ النتيجة 📲
+        </button>
+        <button id="playAgainBtn" type="button" class="py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition active:scale-[0.98]">
+          مباراة جديدة 🔄
+        </button>
+      </div>
+
+      <div class="bg-gradient-to-l from-indigo-950/90 to-slate-800/90 border border-indigo-500/30 rounded-2xl p-3 text-center space-y-1">
+        <p class="text-xs font-extrabold text-indigo-200">🚀 تحديات الفصل الثاني بتستناك!</p>
+        <p class="text-[11px] text-slate-300">كل دروس <strong class="text-white">الفصل الثاني</strong> رح تكون ألعاب أونلاين وتحديات جوا البطاقة.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDUCQTYShW_3cnEAkIHNODar4mH6awRYgs",
+      authDomain: "jordan-f891d.firebaseapp.com",
+      databaseURL: "https://jordan-f891d-default-rtdb.firebaseio.com",
+      projectId: "jordan-f891d",
+      storageBucket: "jordan-f891d.firebasestorage.app",
+      messagingSenderId: "865818860496",
+      appId: "1:865818860496:web:fa0add4c110d34c912b7d5",
+      measurementId: "G-7YKTG372BH"
+    };
+
+    let db = null;
+    let isFirebaseLive = false;
+    try {
+      if (FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY" && typeof firebase !== "undefined") {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        db = firebase.database();
+        isFirebaseLive = true;
+      }
+    } catch (_) {}
+
+    const modeBadge = document.getElementById('modeBadge');
+    const setupNote = document.getElementById('setupNote');
+    if (isFirebaseLive) {
+      modeBadge.textContent = 'أونلاين مباشر 🟢';
+      modeBadge.className = 'px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300';
+      setupNote.classList.add('hidden');
+    }
+
+    const ERA_NAMES = {
+      old: 'العصر الحجري القديم',
+      mid: 'العصر الحجري الوسيط',
+      new: 'العصر الحجري الحديث',
+      chalco: 'العصر الحجري النحاسي',
+      bronze: 'العصر البرونزي'
+    };
+
+    const CARDS = [
+      { prompt: 'موقع دوقرة (وادي الزرقاء - 2.5 مليون سنة)', cat: 'موقع أثري', era: 'old', fact: 'أقدم موقع في قارة آسيا (الحجري القديم).' },
+      { prompt: 'وادي الحسا (الطفيلة) واللجون (الكرك) وطبقة فحل', cat: 'مواقع أثرية', era: 'old', fact: 'مواقع العصر الحجري القديم.' },
+      { prompt: 'السكن في الكهوف الصخرية والجمع والالتقاط', cat: 'حياة يومية', era: 'old', fact: 'التنقل والكهوف في الحجري القديم.' },
+      { prompt: 'شظايا الحجارة والعظام ومعرفة استخدام النار', cat: 'أدوات', era: 'old', fact: 'النار والشظايا الحجرية في القديم.' },
+      { prompt: 'مصطلح: Palaeolithic', cat: 'مصطلح إنجليزي', era: 'old', fact: 'Palaeolithic = الحجري القديم.' },
+      { prompt: 'موقع عيون الحمام (وادي زقلاب - أقدم مقبرة منظمة)', cat: 'موقع أثري', era: 'mid', fact: 'عيون الحمام بإربد (16 ألف عام - الوسيط).' },
+      { prompt: 'مواقع الأزرق والخرانة (جنوب شرق عمان)', cat: 'مواقع أثرية', era: 'mid', fact: 'مواقع العصر الحجري الوسيط.' },
+      { prompt: 'الانتقال من الاستهلاك إلى الاقتصاد المنتج', cat: 'اقتصاد', era: 'mid', fact: 'زراعة النباتات البرية والرعي بالوسيط.' },
+      { prompt: 'المناجل والأجران ورحى الطحن', cat: 'أدوات زراعية', era: 'mid', fact: 'ظهرت أدوات الحصاد الدقيقة بالوسيط.' },
+      { prompt: 'مصطلح: Epi-Palaeolithic', cat: 'مصطلح إنجليزي', era: 'mid', fact: 'Epi-Palaeolithic = الحجري الوسيط.' },
+      { prompt: 'موقع عين غزال (عمان) وأقدم تماثيل جبس بالعالم', cat: 'موقع أثري', era: 'new', fact: 'عين غزال نموذج قرى الحجري الحديث.' },
+      { prompt: 'موقع بسطة (معان) وتل أبو الصوان (جرش)', cat: 'مواقع أثرية', era: 'new', fact: 'مواقع العصر الحجري الحديث.' },
+      { prompt: 'ظهور الملكية الفردية (الحقول والحيوانات)', cat: 'اقتصاد', era: 'new', fact: 'ظهرت الملكية الفردية في الحديث.' },
+      { prompt: 'صناعة الفخار وحياكة الملابس وبناء بيوت هندسية', cat: 'إنجازات', era: 'new', fact: 'الفخار وتماثيل الخصب بالحديث.' },
+      { prompt: 'مصطلح: Neolithic', cat: 'مصطلح إنجليزي', era: 'new', fact: 'Neolithic = الحجري الحديث.' },
+      { prompt: 'وادي فينان (جنوب الأردن - مناجم النحاس)', cat: 'موقع أثري', era: 'chalco', fact: 'وادي فينان أشهر مناجم النحاس بالنحاسي.' },
+      { prompt: 'تل الشونة الشمالية وتليلات الغسول وتل أبو حامد', cat: 'مواقع أثرية', era: 'chalco', fact: 'مواقع العصر الحجري النحاسي.' },
+      { prompt: 'اختراع الكتابة (3500 ق.م) والعجلة ودولاب الخزف', cat: 'اختراعات', era: 'chalco', fact: 'العجلة والكتابة والأختام بالنحاسي.' },
+      { prompt: 'التجارة بالمقايضة وظهور طبقة الصناع والحرفيين', cat: 'اقتصاد ومجتمع', era: 'chalco', fact: 'المقايضة وطبقة الصناع بالنحاسي.' },
+      { prompt: 'مصطلح: Chalcolithic', cat: 'مصطلح إنجليزي', era: 'chalco', fact: 'Chalcolithic = الحجري النحاسي.' },
+      { prompt: 'باب ذراع (الكرك) وجاوا (المفرق) وتل السعيدية', cat: 'مواقع أثرية', era: 'bronze', fact: 'مواقع العصر البرونزي.' },
+      { prompt: 'ظهور نظام دويلات المدن (دولة المدينة)', cat: 'نظام سياسي', era: 'bronze', fact: 'حكم منفرد وجيش وأسوار بالبرونزي.' },
+      { prompt: 'تخزين الفائض وبيع الفائض واستثمار عوائده', cat: 'اقتصاد', era: 'bronze', fact: 'الاستثمار وتخزين الفائض بالبرونزي.' },
+      { prompt: 'استخدام خليط النحاس والقصدير وبناء الأسوار الضخمة', cat: 'معادن وعمران', era: 'bronze', fact: 'البرونز = نحاس + قصدير.' },
+      { prompt: 'مصطلح: Bronze Age', cat: 'مصطلح إنجليزي', era: 'bronze', fact: 'Bronze Age = العصر البرونزي.' }
+    ];
+
+    const state = {
+      mode: 'solo', role: 'host', roomCode: '', myName: 'أنت', oppName: 'الخصم',
+      deck: [], index: 0, score: 0, oppScore: 0, streak: 0, correctCount: 0,
+      totalAnswered: 0, timeLeft: 60, timerId: null, botTimerId: null,
+      roomRef: null, locked: false, playing: false, muted: false, mistakes: []
+    };
+
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(type) {
+      if (state.muted || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (type === 'correct') {
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(523, now);
+          osc.frequency.exponentialRampToValueAtTime(784, now + 0.11);
+          gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now); osc.stop(now + 0.19);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now);
+          osc.frequency.exponentialRampToValueAtTime(125, now + 0.18);
+          gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.23);
+        } else if (type === 'end') {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.25);
+          gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now); osc.stop(now + 0.36);
+        }
+      } catch (_) {}
+    }
+
+    function seededShuffle(arr, seed) {
+      const copy = [...arr];
+      let s = seed;
+      for (let i = copy.length - 1; i > 0; i--) {
+        s = (s * 9301 + 49297) % 233280;
+        const j = Math.floor((s / 233280) * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    const homeScreen = document.getElementById('homeScreen');
+    const waitingScreen = document.getElementById('waitingScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const resultScreen = document.getElementById('resultScreen');
+    const homeError = document.getElementById('homeError');
+
+    function showScreen(screenEl) {
+      [homeScreen, waitingScreen, gameScreen, resultScreen].forEach((s) => s.classList.add('hidden'));
+      screenEl.classList.remove('hidden');
+    }
+
+    function showHomeError(msg) {
+      homeError.textContent = msg;
+      homeError.classList.remove('hidden');
+    }
+
+    function clearTimers() {
+      if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+      if (state.botTimerId) { clearInterval(state.botTimerId); state.botTimerId = null; }
+      if (state.roomRef) { try { state.roomRef.off(); } catch (_) {} state.roomRef = null; }
+    }
+
+    document.getElementById('soundToggle').addEventListener('click', () => {
+      initAudio(); state.muted = !state.muted;
+      document.getElementById('soundIcon').textContent = state.muted ? '🔇' : '🔊';
+    });
+
+    function getPlayerName() {
+      const v = document.getElementById('playerNameInput').value.trim();
+      return v || 'بطل التوجيهي';
+    }
+
+    document.getElementById('createRoomBtn').addEventListener('click', () => {
+      initAudio(); homeError.classList.add('hidden'); clearTimers();
+      state.mode = 'multi'; state.role = 'host'; state.myName = getPlayerName();
+      state.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      const seed = Math.floor(Math.random() * 10000);
+      state.deck = seededShuffle(CARDS, seed);
+
+      document.getElementById('roomCodeDisplay').textContent = state.roomCode;
+      document.getElementById('inviteLinkPreview').textContent = getInviteUrl(state.roomCode);
+      document.getElementById('waitHostName').textContent = state.myName;
+      document.getElementById('waitGuestEmoji').textContent = '⏳';
+      document.getElementById('waitGuestName').textContent = 'بانتظار الخصم...';
+      document.getElementById('waitGuestStatus').textContent = '...';
+      document.getElementById('startMatchBtn').disabled = true;
+      showScreen(waitingScreen);
+
+      if (isFirebaseLive) {
+        const ref = db.ref('rooms/' + state.roomCode);
+        state.roomRef = ref;
+        ref.set({ seed, status: 'waiting', host: { name: state.myName, score: 0 }, guest: null });
+        ref.on('value', (snap) => {
+          const data = snap.val();
+          if (!data) return;
+          if (data.guest && data.guest.name) {
+            state.oppName = data.guest.name;
+            document.getElementById('waitGuestEmoji').textContent = '🔥';
+            document.getElementById('waitGuestName').textContent = state.oppName;
+            document.getElementById('waitGuestStatus').textContent = 'دخل الغرفة!';
+            document.getElementById('waitGuestStatus').className = 'inline-block text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold';
+            document.getElementById('startMatchBtn').disabled = false;
+          }
+          if (state.playing && data.guest) {
+            state.oppScore = data.guest.score || 0;
+            updateHUD();
+          }
+        });
+      } else {
+        setTimeout(() => {
+          if (waitingScreen.classList.contains('hidden')) return;
+          state.oppName = 'أحمد (تجريبي)';
+          document.getElementById('waitGuestEmoji').textContent = '🤖';
+          document.getElementById('waitGuestName').textContent = state.oppName;
+          document.getElementById('waitGuestStatus').textContent = 'جاهز للتحدي!';
+          document.getElementById('waitGuestStatus').className = 'inline-block text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold';
+          document.getElementById('startMatchBtn').disabled = false;
+        }, 1400);
+      }
+    });
+
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      initAudio(); homeError.classList.add('hidden');
+      const code = document.getElementById('joinCodeInput').value.trim();
+      if (!/^\d{4}$/.test(code)) { showHomeError('اكتب كود غرفة صحيح مكون من 4 أرقام.'); return; }
+      if (!isFirebaseLive) {
+        clearTimers(); state.mode = 'multi'; state.role = 'guest'; state.roomCode = code;
+        state.myName = getPlayerName(); state.oppName = 'سارة (تجريبي)';
+        state.deck = seededShuffle(CARDS, Number(code));
+        beginMatch(); return;
+      }
+      const ref = db.ref('rooms/' + code);
+      ref.once('value').then((snap) => {
+        const data = snap.val();
+        if (!data) { showHomeError('ما في غرفة بهذا الكود!'); return; }
+        clearTimers(); state.mode = 'multi'; state.role = 'guest'; state.roomCode = code;
+        state.myName = getPlayerName(); state.oppName = data.host ? data.host.name : 'المضيف';
+        state.deck = seededShuffle(CARDS, data.seed || 101); state.roomRef = ref;
+        ref.child('guest').set({ name: state.myName, score: 0 });
+        document.getElementById('roomCodeDisplay').textContent = code;
+        document.getElementById('waitHostName').textContent = state.oppName;
+        document.getElementById('waitGuestEmoji').textContent = '🧑‍🎓';
+        document.getElementById('waitGuestName').textContent = state.myName;
+        document.getElementById('waitGuestStatus').textContent = 'بانتظار بدء المضيف';
+        document.getElementById('startMatchBtn').disabled = true;
+        showScreen(waitingScreen);
+        ref.on('value', (s) => {
+          const d = s.val(); if (!d) return;
+          if (d.status === 'playing' && !state.playing) beginMatch();
+          if (state.playing && d.host) { state.oppScore = d.host.score || 0; updateHUD(); }
+        });
+      }).catch(() => showHomeError('تعذر الاتصال بالغرفة.'));
+    });
+
+    document.getElementById('soloBtn').addEventListener('click', () => {
+      initAudio(); clearTimers(); state.mode = 'solo'; state.myName = getPlayerName();
+      state.deck = seededShuffle(CARDS, Date.now() % 10000); beginMatch();
+    });
+
+    document.getElementById('startMatchBtn').addEventListener('click', () => {
+      if (isFirebaseLive && state.roomRef) state.roomRef.update({ status: 'playing' });
+      beginMatch();
+    });
+
+    document.getElementById('leaveRoomBtn').addEventListener('click', () => { clearTimers(); showScreen(homeScreen); });
+
+    function getInviteUrl(code) {
+      return `${window.location.href.split('?')[0]}?room=${code}`;
+    }
+
+    document.getElementById('copyCodeBtn').addEventListener('click', () => {
+      const url = getInviteUrl(state.roomCode);
+      copyText(`تعال اتحداني بلعبة تاريخ الأردن (الدرس الأول)! ادخل على طاولتي من هنا:\n${url}`, 'تم نسخ رابط الدعوة للواتساب!');
+    });
+
+    (function checkInviteLink() {
+      try {
+        const roomParam = new URLSearchParams(window.location.search).get('room');
+        if (roomParam && /^\d{4}$/.test(roomParam)) {
+          document.getElementById('joinCodeInput').value = roomParam;
+          const note = document.getElementById('setupNote');
+          note.classList.remove('hidden');
+          note.className = 'text-xs font-bold text-emerald-300 text-center bg-emerald-950/50 rounded-xl p-2.5 border border-emerald-500/40';
+          note.textContent = `🪑 تمت دعوتك لطاولة رقم ${roomParam}! اكتب اسمك فوق واضغط "دخول" عشان تقعد قدام صاحبك.`;
+        }
+      } catch (_) {}
+    })();
+
+    function copyText(text, msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      const done = () => { toast.classList.remove('hidden'); setTimeout(() => toast.classList.add('hidden'), 1800); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else fallbackCopy(text, done);
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement('textarea'); ta.value = text;
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); cb();
+    }
+
+    function beginMatch() {
+      state.index = 0; state.score = 0; state.oppScore = 0; state.streak = 0;
+      state.correctCount = 0; state.totalAnswered = 0; state.timeLeft = 60;
+      state.locked = false; state.playing = true; state.mistakes = [];
+
+      const oppHudBox = document.getElementById('oppHudBox');
+      const vsHud = document.getElementById('vsHud');
+      if (state.mode === 'solo') { oppHudBox.classList.add('hidden'); vsHud.className = 'grid grid-cols-1 gap-2'; }
+      else { oppHudBox.classList.remove('hidden'); vsHud.className = 'grid grid-cols-2 gap-2'; }
+
+      document.getElementById('myHudName').textContent = state.myName;
+      document.getElementById('oppHudName').textContent = state.oppName;
+      document.getElementById('feedbackBanner').className = 'min-h-[34px] flex items-center justify-center text-center px-3 py-1 rounded-xl text-xs font-bold bg-slate-800/40 text-slate-400';
+      document.getElementById('feedbackBanner').textContent = 'اختر العصر الصحيح بأسرع ما يمكن!';
+      showScreen(gameScreen); updateHUD(); renderCard();
+
+      if (state.mode === 'multi' && !isFirebaseLive) {
+        state.botTimerId = setInterval(() => {
+          if (!state.playing) return;
+          if (Math.random() < 0.65) { state.oppScore += (Math.random() < 0.35 ? 200 : 100); updateHUD(); }
+        }, 2300);
+      }
+
+      state.timerId = setInterval(() => {
+        if (!state.playing) return;
+        state.timeLeft -= 1; updateHUD();
+        if (state.timeLeft <= 0) finishMatch();
+      }, 1000);
+    }
+
+    function renderCard() {
+      if (state.index >= state.deck.length) state.index = 0;
+      const card = state.deck[state.index];
+      document.getElementById('cardCategory').textContent = card.cat;
+      document.getElementById('cardPrompt').textContent = card.prompt;
+      document.getElementById('questionCard').className = 'bg-slate-800/90 border-2 border-slate-700 rounded-2xl p-4 sm:p-5 text-center min-h-[125px] flex flex-col items-center justify-center gap-2 shadow-inner animate-pop';
+    }
+
+    function updateHUD() {
+      document.getElementById('myHudScore').textContent = state.score;
+      document.getElementById('oppHudScore').textContent = state.oppScore;
+      const maxRef = Math.max(1000, state.score, state.oppScore);
+      document.getElementById('myScoreBar').style.width = `${Math.max(6, Math.min(100, (state.score / maxRef) * 100))}%`;
+      document.getElementById('oppScoreBar').style.width = `${Math.max(6, Math.min(100, (state.oppScore / maxRef) * 100))}%`;
+
+      const mult = state.streak >= 6 ? 3 : state.streak >= 3 ? 2 : 1;
+      const comboBadge = document.getElementById('comboBadge');
+      if (mult > 1) {
+        comboBadge.className = 'px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-400/60 text-xs font-extrabold text-amber-300';
+        comboBadge.innerHTML = `سلسلة: <span id="streakDisplay">${state.streak}</span> (x${mult}) 🔥`;
+      } else {
+        comboBadge.className = 'px-3 py-1 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-300';
+        comboBadge.innerHTML = `سلسلة: <span id="streakDisplay">${state.streak}</span> 🔥`;
+      }
+
+      const timerDisplay = document.getElementById('timerDisplay');
+      const timerBar = document.getElementById('timerBar');
+      timerDisplay.textContent = state.timeLeft;
+      timerBar.style.width = `${Math.max(0, Math.min(100, (state.timeLeft / 60) * 100))}%`;
+      if (state.timeLeft <= 10) {
+        timerBar.className = 'h-full bg-rose-500 transition-all duration-300';
+        timerDisplay.className = 'text-sm font-black text-rose-400 tabular-nums animate-pulse';
+      } else {
+        timerBar.className = 'h-full bg-gradient-to-l from-emerald-400 to-amber-400 transition-all duration-300';
+        timerDisplay.className = 'text-sm font-black text-white tabular-nums';
+      }
+    }
+
+    function showFloatText(text, colorClass) {
+      const el = document.createElement('div');
+      el.className = `text-xl font-black animate-float ${colorClass}`;
+      el.textContent = text;
+      document.getElementById('floatLayer').appendChild(el);
+      setTimeout(() => el.remove(), 700);
+    }
+
+    function syncMyScore() {
+      if (isFirebaseLive && state.roomRef && state.mode === 'multi') {
+        state.roomRef.child(state.role === 'host' ? 'host/score' : 'guest/score').set(state.score);
+      }
+    }
+
+    function handleAnswer(chosenEra) {
+      if (!state.playing || state.locked) return;
+      state.locked = true;
+      const card = state.deck[state.index];
+      state.totalAnswered += 1;
+      const qCard = document.getElementById('questionCard');
+      const fb = document.getElementById('feedbackBanner');
+
+      if (chosenEra === card.era) {
+        state.streak += 1; state.correctCount += 1;
+        const mult = state.streak >= 6 ? 3 : state.streak >= 3 ? 2 : 1;
+        const pts = 100 * mult;
+        state.score += pts; syncMyScore();
+        showFloatText(`+${pts}`, 'text-emerald-400'); playTone('correct');
+        qCard.className = 'bg-emerald-950/50 border-2 border-emerald-400 rounded-2xl p-4 sm:p-5 text-center min-h-[125px] flex flex-col items-center justify-center gap-2';
+        fb.className = 'min-h-[34px] flex items-center justify-center text-center px-3 py-1 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        fb.textContent = `صح! ${card.fact}`; updateHUD();
+        setTimeout(() => { if (!state.playing) return; state.index += 1; state.locked = false; renderCard(); }, 420);
+      } else {
+        state.streak = 0; playTone('wrong'); showFloatText('خطأ!', 'text-rose-400');
+        qCard.className = 'bg-rose-950/50 border-2 border-rose-500 rounded-2xl p-4 sm:p-5 text-center min-h-[125px] flex flex-col items-center justify-center gap-2 animate-shake';
+        fb.className = 'min-h-[34px] flex items-center justify-center text-center px-3 py-1 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-200 border border-rose-500/40';
+        fb.textContent = `الصح: ${ERA_NAMES[card.era]} — ${card.fact}`;
+        if (!state.mistakes.some((m) => m.prompt === card.prompt)) state.mistakes.push(card);
+        updateHUD();
+        setTimeout(() => { if (!state.playing) return; state.index += 1; state.locked = false; renderCard(); }, 1100);
+      }
+    }
+
+    function finishMatch() {
+      state.playing = false; state.locked = true; clearTimers(); playTone('end');
+      const acc = state.totalAnswered > 0 ? Math.round((state.correctCount / state.totalAnswered) * 100) : 0;
+      document.getElementById('resMyName').textContent = state.myName;
+      document.getElementById('resMyScore').textContent = state.score;
+      document.getElementById('resMyAcc').textContent = `دقة ${acc}%`;
+      const resOppCard = document.getElementById('resOppCard');
+      const vsResultGrid = document.getElementById('vsResultGrid');
+
+      if (state.mode === 'solo') {
+        resOppCard.classList.add('hidden'); vsResultGrid.className = 'grid grid-cols-1 gap-2.5 text-center';
+        document.getElementById('resultEmoji').textContent = state.score >= 800 ? '👑' : '⚡';
+        document.getElementById('resultHeadline').textContent = 'انتهى السباق!';
+        document.getElementById('resultSub').textContent = `جمعت ${state.score} نقطة بدقة ${acc}%`;
+      } else {
+        resOppCard.classList.remove('hidden'); vsResultGrid.className = 'grid grid-cols-2 gap-2.5 text-center';
+        document.getElementById('resOppName').textContent = state.oppName;
+        document.getElementById('resOppScore').textContent = state.oppScore;
+        if (state.score > state.oppScore) {
+          document.getElementById('resultEmoji').textContent = '🏆';
+          document.getElementById('resultHeadline').textContent = `فزت على ${state.oppName}!`;
+          document.getElementById('resultSub').textContent = 'إنت ملك العصور الحجرية اليوم 👑';
+          if (typeof confetti === 'function') confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } });
+        } else if (state.score < state.oppScore) {
+          document.getElementById('resultEmoji').textContent = '🔥';
+          document.getElementById('resultHeadline').textContent = `فاز ${state.oppName} هالمرة!`;
+          document.getElementById('resultSub').textContent = 'راجع أخطاءك تحت واطلب مباراة إعادة';
+        } else {
+          document.getElementById('resultEmoji').textContent = '🤝';
+          document.getElementById('resultHeadline').textContent = 'تعادل ناري!';
+          document.getElementById('resultSub').textContent = 'مباراة ثانية بتحسم اللقب!';
+        }
+      }
+
+      const mistakesBox = document.getElementById('mistakesBox');
+      const mistakesList = document.getElementById('mistakesList');
+      mistakesList.innerHTML = '';
+      if (state.mistakes.length > 0) {
+        mistakesBox.classList.remove('hidden');
+        state.mistakes.forEach((m) => {
+          const li = document.createElement('li');
+          li.className = 'bg-slate-900/70 rounded-lg p-2 border border-rose-900/40';
+          li.innerHTML = `<span class="text-white font-bold">${m.prompt}</span> ← <span class="text-amber-300 font-bold">${ERA_NAMES[m.era]}</span>`;
+          mistakesList.appendChild(li);
+        });
+      } else mistakesBox.classList.add('hidden');
+      showScreen(resultScreen);
+    }
+
+    document.querySelectorAll('.era-btn').forEach((btn) => {
+      btn.addEventListener('click', () => handleAnswer(btn.getAttribute('data-era')));
+    });
+    document.getElementById('playAgainBtn').addEventListener('click', () => { clearTimers(); showScreen(homeScreen); });
+    document.getElementById('shareBtn').addEventListener('click', () => {
+      const msg = state.mode === 'multi'
+        ? `لعبت تحدي العصور الحجرية أونلاين ضد ${state.oppName} وجبت ${state.score} نقطة! قدّها تتحداني؟ 🔥`
+        : `جبت ${state.score} نقطة بتحدي العصور الحجرية (تاريخ الأردن)! قدّها تكسر رقمي؟ 🔥`;
+      copyText(msg, 'تم نسخ نتيجتك للمشاركة!');
+    });
+  </script>
+</body>
+</html>
+
